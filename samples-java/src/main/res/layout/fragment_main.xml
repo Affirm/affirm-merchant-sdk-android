@@ -159,6 +159,15 @@
             android:layout_marginTop="16dp"
             android:text="@string/connected_accounts" />
 
+        <Button
+            android:id="@+id/expressDemo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/connectedAccounts"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="16dp"
+            android:text="@string/express_demo" />
+
         <ImageView
             android:id="@+id/imageView"
             android:layout_width="wrap_content"

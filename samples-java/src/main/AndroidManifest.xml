@@ -43,6 +43,10 @@
             android:name=".ConnectedAccountsActivity"
             android:label="@string/connected_accounts" />
 
+        <activity
+            android:name=".ExpressCheckoutActivity"
+            android:label="@string/express_demo" />
+
     </application>
 
 </manifest>

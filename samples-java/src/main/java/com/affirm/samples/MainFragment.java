@@ -146,6 +146,7 @@ public class MainFragment extends Fragment implements Affirm.CheckoutCallbacks,
         view.findViewById(R.id.renderDemo).setOnClickListener(v -> startActivity(new Intent(getActivity(), RenderMigrationActivity.class)));
         view.findViewById(R.id.connectedAccounts).setOnClickListener(v -> startActivity(new Intent(getActivity(), ConnectedAccountsActivity.class)));
         view.findViewById(R.id.expressDemo).setOnClickListener(v -> startActivity(new Intent(getActivity(), ExpressCheckoutActivity.class)));
+        view.findViewById(R.id.cameraDemo).setOnClickListener(v -> startActivity(new Intent(getActivity(), CheckoutCameraActivity.class)));
 
         // Option1 - Load via findViewById
         AffirmPromotionButton affirmPromotionButton1 = view.findViewById(R.id.promo);

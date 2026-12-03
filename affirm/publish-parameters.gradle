@@ -1,17 +1,19 @@
+// Public release metadata. Credentials belong in ignored affirm/gradle.properties.
+// Root VERSION_NAME is the release version; sdkVersion is an explicit snapshot override.
 ext {
-    POM_NAME=""
-    POM_ARTIFACT_ID=""
-    POM_PACKAGING=""
-    VERSION_NAME=""
-    GROUP=""
-    POM_DESCRIPTION=""
-    POM_URL=""
-    POM_SCM_URL=""
-    POM_SCM_CONNECTION=""
-    POM_SCM_DEV_CONNECTION=""
-    POM_LICENCE_NAME=""
-    POM_LICENCE_URL=""
-    POM_LICENCE_DIST=""
-    POM_DEVELOPER_ID=""
-    POM_DEVELOPER_NAME=""
+    POM_NAME = "Affirm-Android-Sdk"
+    POM_ARTIFACT_ID = "affirm-android-sdk"
+    POM_PACKAGING = "aar"
+    VERSION_NAME = project.findProperty('sdkVersion') ?: rootProject.findProperty('VERSION_NAME') ?: "2.0.36"
+    GROUP = "com.affirm"
+    POM_DESCRIPTION = "Affirm Android SDK"
+    POM_URL = "https://github.com/Affirm/affirm-merchant-sdk-android"
+    POM_SCM_URL = POM_URL
+    POM_SCM_CONNECTION = "scm:git:https://github.com/Affirm/affirm-merchant-sdk-android.git"
+    POM_SCM_DEV_CONNECTION = POM_SCM_CONNECTION
+    POM_LICENCE_NAME = "Apache License, Version 2.0"
+    POM_LICENCE_URL = "https://www.apache.org/licenses/LICENSE-2.0"
+    POM_LICENCE_DIST = "repo"
+    POM_DEVELOPER_ID = "affirm"
+    POM_DEVELOPER_NAME = "Affirm, Inc."
 }

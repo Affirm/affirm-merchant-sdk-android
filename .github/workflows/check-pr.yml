@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - master
+      - 'codex/**'
     types: [ opened, synchronize, reopened ]
 
 jobs:
@@ -26,3 +27,6 @@ jobs:
 
       - name: Gradle check
         run: ./gradlew check
+
+      - name: Verify release publishing behavior without uploading
+        run: python3 tools/test-publishing.py

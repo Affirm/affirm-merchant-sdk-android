@@ -15,11 +15,11 @@ final class MetadataUtils {
     // Other types either crash when the checkout is parceled for the checkout screen, or are
     // sent as unexpected JSON by Gson.
     static void requireSupported(String path, @Nullable Object value) {
-        if ((value instanceof Double
-                && (((Double) value).isNaN() || ((Double) value).isInfinite()))
-                || (value instanceof Float
-                && (((Float) value).isNaN() || ((Float) value).isInfinite()))) {
-            throw new IllegalArgumentException("Unsupported value at " + path + ": " + value);
+        if (value instanceof Double || value instanceof Float) {
+            final double number = ((Number) value).doubleValue();
+            if (Double.isNaN(number) || Double.isInfinite(number)) {
+                throw new IllegalArgumentException("Unsupported value at " + path + ": " + value);
+            }
         }
         if (value == null || value instanceof String || value instanceof Number
                 || value instanceof Boolean) {

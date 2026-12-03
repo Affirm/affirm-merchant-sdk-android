@@ -22,6 +22,7 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 import static com.affirm.android.AffirmConstants.CHECKOUT_MODE;
+import static com.affirm.android.AffirmConstants.METADATA;
 
 final class AffirmTracker {
 
@@ -168,6 +169,8 @@ final class AffirmTracker {
         if (checkout.checkoutMode() == Checkout.CheckoutMode.STANDARD) {
             checkoutJson.remove(CHECKOUT_MODE);
         }
+        // Metadata may carry personal details under any key, such as travelers in the itinerary.
+        checkoutJson.remove(METADATA);
         JsonObject jsonObject = new JsonObject();
         jsonObject.add("checkout", checkoutJson);
         jsonObject.addProperty("caas", caas);

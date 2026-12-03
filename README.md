@@ -195,6 +195,49 @@ Connected Accounts lets returning customers skip signing in to Affirm. Complete 
 
 The SDK appends the session code and code verifier to the first checkout load only. Session codes are single use and expire after 60 seconds, so start checkout right after obtaining one; if the checkout reloads (for example after rotation), it continues as a normal checkout. Call `prepareAuth` again before the next checkout. `prepareAuth` calls back synchronously on the calling thread. If anything is missing or fails, checkout proceeds as a normal checkout. Only the `startCheckout` overloads that take a `sessionCode` support Connected Accounts; the VCN loan amount flow does not.
 
+### Metadata and travel itinerary
+
+`setMetadata` takes a `Map<String, ?>`. As with the iOS SDK, values may be strings, numbers, booleans, `null`, or maps (with string keys) and lists of those, so nested objects such as the [itinerary](https://docs.affirm.com/developers/reference/the-itinerary-object) are sent as JSON objects and arrays. Travel merchants are required to send the itinerary.
+
+The itinerary is a list with one map per segment, e.g. each flight of a round trip. Wrap even a single segment in a list, e.g. `Collections.singletonList(flight)`:
+
+```java
+Map<String, Object> outbound = new HashMap<>();
+outbound.put("type", "flight");
+outbound.put("sku", "a9dladiak");
+outbound.put("display_name", "MIA-DCA");
+outbound.put("flight_number", "UA110");
+outbound.put("origin", "MIA");
+outbound.put("destination", "DCA");
+outbound.put("date_start", "2026-12-11T12:07:00Z");
+outbound.put("date_end", "2026-12-11T15:21:00Z");
+outbound.put("num_travelers", 2);
+
+Map<String, Object> inbound = new HashMap<>();
+inbound.put("type", "flight");
+inbound.put("sku", "b7kqmzpew");
+inbound.put("display_name", "DCA-MIA");
+inbound.put("flight_number", "UA111");
+inbound.put("origin", "DCA");
+inbound.put("destination", "MIA");
+inbound.put("date_start", "2026-12-18T09:15:00Z");
+inbound.put("date_end", "2026-12-18T12:30:00Z");
+inbound.put("num_travelers", 2);
+
+Map<String, Object> metadata = new HashMap<>();
+metadata.put("entity_name", "internal-sub_brand-name");
+metadata.put("itinerary", Arrays.asList(outbound, inbound));
+
+Checkout checkout = Checkout.builder()
+        // ...
+        .setMetadata(metadata)
+        .build();
+```
+
+- Pass dates as ISO 8601 strings, and whole numbers as `Integer` or `Long` (a `Double` is sent as `2.0`).
+- Any other value type, such as a `Date` or an `org.json.JSONObject`, and `NaN` or infinite numbers throw `IllegalArgumentException`. Convert a `Date` to a string and a `JSONObject` to a `Map`.
+- `Checkout.metadata()` now returns `Map<String, Object>`; cast values read from it, e.g. `(String) checkout.metadata().get("entity_name")`.
+
 ### Express Checkout
 
 With [Express Checkout](https://docs.affirm.com/developers/docs/express-checkout), Affirm collects the customer's shipping address, then gets the shipping options, tax and total from your Shipping & Totals endpoint. Before using it, set up that endpoint as described in the Express Checkout integration guide and ask Affirm to enable Express Checkout for your merchant.

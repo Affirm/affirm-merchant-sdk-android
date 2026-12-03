@@ -132,6 +132,21 @@ public class CheckoutRequestTest {
     }
 
     @Test
+    public void testCheckoutWithItinerary() throws Exception {
+        Request request = send(CheckoutFactory.createWithItinerary(), null);
+
+        JsonObject metadata = new JsonParser().parse(RequestUtilsTest.bodyToString(request))
+                .getAsJsonObject().getAsJsonObject("checkout").getAsJsonObject("metadata");
+        Truth.assertThat(metadata.get("platform_type").getAsString()).isEqualTo("Affirm Android SDK");
+        Truth.assertThat(metadata.get("entity_name").getAsString()).isEqualTo("internal-sub_brand-name");
+        JsonObject flight = metadata.getAsJsonArray("itinerary").get(0).getAsJsonObject();
+        Truth.assertThat(flight.get("type").getAsString()).isEqualTo("flight");
+        Truth.assertThat(flight.get("origin").getAsString()).isEqualTo("MIA");
+        Truth.assertThat(flight.get("destination").getAsString()).isEqualTo("DCA");
+        Truth.assertThat(flight.get("num_travelers").getAsInt()).isEqualTo(1);
+    }
+
+    @Test
     public void testCheckoutWithAccountLinkingId() throws Exception {
         Truth.assertThat(sentAccountLinkingId(false)).isEqualTo("link_123");
     }

@@ -12,6 +12,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,6 +36,55 @@ public class CheckoutTest {
     public void testCheckoutToJson() {
         final Checkout checkout = CheckoutFactory.create();
         assertEquals(gson.toJson(checkout), expectCheckout);
+    }
+
+    @Test
+    public void testNullMetadata() {
+        final Checkout checkout = CheckoutFactory.createWithMetadata(null);
+        assertNull(checkout.metadata());
+        assertFalse(gson.toJsonTree(checkout).getAsJsonObject().has("metadata"));
+    }
+
+    @Test
+    public void testMetadataRejectsUnsupportedValues() {
+        final Map<String, Object> flight = new HashMap<>();
+        flight.put("date_start", new Date());
+        final Map<String, Object> metadata = new HashMap<>();
+        metadata.put("itinerary", Collections.singletonList(flight));
+        try {
+            Checkout.builder().setMetadata(metadata);
+        } catch (IllegalArgumentException e) {
+            assertEquals("Unsupported value at metadata.itinerary[0].date_start: java.util.Date",
+                    e.getMessage());
+            return;
+        }
+        throw new AssertionError("Expected IllegalArgumentException");
+    }
+
+    @Test
+    public void testMetadataRejectsNaN() {
+        try {
+            Checkout.builder().setMetadata(Collections.singletonMap("rate", Double.NaN));
+        } catch (IllegalArgumentException e) {
+            assertEquals("Unsupported value at metadata.rate: NaN", e.getMessage());
+            return;
+        }
+        throw new AssertionError("Expected IllegalArgumentException");
+    }
+
+    @Test
+    public void testNestedMetadataSurvivesParcel() {
+        final Checkout checkout = CheckoutFactory.createWithItinerary();
+        final Parcel parcel = Parcel.obtain();
+        try {
+            checkout.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            final Checkout restored = AutoValue_Checkout.CREATOR.createFromParcel(parcel);
+            assertEquals(checkout, restored);
+            assertEquals(gson.toJsonTree(checkout), gson.toJsonTree(restored));
+        } finally {
+            parcel.recycle();
+        }
     }
 
     @Test
@@ -141,6 +192,15 @@ public class CheckoutTest {
 
         metadata.put("subtotal", "");
         assertIllegalState(() -> expressBuilder().setMetadata(metadata).build());
+    }
+
+    @Test
+    public void testExpressRequiresStringSubtotal() {
+        final Map<String, Object> metadata = new HashMap<>();
+        metadata.put("subtotal", 100000);
+        final IllegalStateException e = assertIllegalState(
+                () -> expressBuilder().setMetadata(metadata).build());
+        assertEquals("Express Checkout requires metadata[\"subtotal\"]", e.getMessage());
     }
 
     @Test

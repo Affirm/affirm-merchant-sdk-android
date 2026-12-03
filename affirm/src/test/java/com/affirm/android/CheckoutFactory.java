@@ -10,6 +10,7 @@ import com.affirm.android.model.Shipping;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -88,6 +89,40 @@ public class CheckoutFactory {
                 "order-123",
                 "https://merchant.com/shipping-and-totals",
                 expressMetadata());
+    }
+
+    public static Map<String, Object> itineraryMetadata() {
+        final Map<String, Object> flight = new HashMap<>();
+        flight.put("type", "flight");
+        flight.put("sku", "a9dladiak");
+        flight.put("flight_number", "UA110");
+        flight.put("origin", "MIA");
+        flight.put("destination", "DCA");
+        flight.put("date_start", "2019-12-11T12:07");
+        flight.put("date_end", "2019-12-11T15:21");
+        flight.put("num_travelers", 1);
+
+        final Map<String, Object> metadata = new HashMap<>();
+        metadata.put("entity_name", "internal-sub_brand-name");
+        metadata.put("itinerary", Collections.singletonList(flight));
+        return metadata;
+    }
+
+    public static Checkout createWithMetadata(Map<String, ?> metadata) {
+        final Checkout standard = create();
+        return Checkout.builder()
+                .setItems(standard.items())
+                .setShipping(standard.shippingAddress())
+                .setShippingAmount(BigDecimal.valueOf(1000.0))
+                .setTaxAmount(BigDecimal.valueOf(100.0))
+                .setTotal(BigDecimal.valueOf(1100.0))
+                .setMetadata(metadata)
+                .setCurrency(Currency.USD)
+                .build();
+    }
+
+    public static Checkout createWithItinerary() {
+        return createWithMetadata(itineraryMetadata());
     }
 
     public static Checkout createWithoutMetadata() {

@@ -66,6 +66,7 @@ public class LoanAmountActivity extends AppCompatActivity {
             caas = getIntent().getStringExtra(CHECKOUT_CAAS_EXTRA);
             cardAuthWindow = getIntent().getIntExtra(CHECKOUT_CARD_AUTH_WINDOW, -1);
         }
+        AffirmPlugins.restoreIfNeeded(savedInstanceState);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_loan_amount);
         AffirmUtils.applyWindowInsets(findViewById(android.R.id.content));
@@ -88,6 +89,7 @@ public class LoanAmountActivity extends AppCompatActivity {
         outState.putParcelable(CHECKOUT_EXTRA, checkout);
         outState.putString(CHECKOUT_CAAS_EXTRA, caas);
         outState.putInt(CHECKOUT_CARD_AUTH_WINDOW, cardAuthWindow);
+        AffirmPlugins.saveState(outState);
     }
 
     @Override

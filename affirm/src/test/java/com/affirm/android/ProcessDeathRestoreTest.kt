@@ -191,6 +191,33 @@ class ProcessDeathRestoreTest {
     }
 
     @Test
+    fun loanAmountActivity_restoredAfterProcessDeath_restoresConfigurationAndRequestCode() {
+        Affirm.initialize(
+            Affirm.Configuration.Builder("public_key", Affirm.Environment.SANDBOX)
+                .setVcnCheckoutRequestCode(1003)
+                .build()
+        )
+        val savedState = Bundle()
+        Robolectric.buildActivity(LoanAmountActivity::class.java, loanAmountIntent())
+            .setup()
+            .saveInstanceState(savedState)
+            .pause()
+            .stop()
+            .destroy()
+
+        AffirmPlugins.reset()
+        resetRequestCodes()
+        val controller = Robolectric.buildActivity(LoanAmountActivity::class.java, loanAmountIntent())
+            .setup(savedState)
+
+        assertThat(AffirmPlugins.get().publicKey()).isEqualTo("public_key")
+        assertThat(Affirm.getVcnCheckoutRequest()).isEqualTo(1003)
+        assertThat(controller.get().isFinishing).isFalse()
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     fun vcnDisplayActivity_withoutConfiguration_finishesWithError() {
         val activity = Robolectric.buildActivity(VcnDisplayActivity::class.java, vcnDisplayIntent())
             .setup()
@@ -258,6 +285,11 @@ class ProcessDeathRestoreTest {
 
     private fun checkoutIntent(): Intent =
         Intent(RuntimeEnvironment.getApplication(), CheckoutActivity::class.java)
+            .putExtra(CHECKOUT_EXTRA, CheckoutFactory.create())
+            .putExtra(CHECKOUT_CARD_AUTH_WINDOW, -1)
+
+    private fun loanAmountIntent(): Intent =
+        Intent(RuntimeEnvironment.getApplication(), LoanAmountActivity::class.java)
             .putExtra(CHECKOUT_EXTRA, CheckoutFactory.create())
             .putExtra(CHECKOUT_CARD_AUTH_WINDOW, -1)
 

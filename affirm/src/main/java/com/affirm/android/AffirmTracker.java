@@ -21,6 +21,7 @@ import okhttp3.Headers;
 import okhttp3.Request;
 import okhttp3.Response;
 
+import static com.affirm.android.AffirmConstants.CHECKOUT;
 import static com.affirm.android.AffirmConstants.CHECKOUT_MODE;
 import static com.affirm.android.AffirmConstants.METADATA;
 
@@ -169,13 +170,24 @@ final class AffirmTracker {
         if (checkout.checkoutMode() == Checkout.CheckoutMode.STANDARD) {
             checkoutJson.remove(CHECKOUT_MODE);
         }
-        // Metadata may carry personal details under any key, such as travelers in the itinerary.
-        checkoutJson.remove(METADATA);
+        removeMetadata(checkoutJson);
         JsonObject jsonObject = new JsonObject();
         jsonObject.add("checkout", checkoutJson);
         jsonObject.addProperty("caas", caas);
         jsonObject.addProperty("cardAuthWindow", cardAuthWindow);
         jsonObject.addProperty("useVCN", useVCN);
         return jsonObject;
+    }
+
+    /**
+     * Removes metadata from checkout data, at the top level (Express) or under "checkout".
+     * Metadata may carry personal details under any key, such as travelers in the itinerary.
+     */
+    static void removeMetadata(@NonNull JsonObject checkoutData) {
+        checkoutData.remove(METADATA);
+        final JsonObject checkoutJson = checkoutData.getAsJsonObject(CHECKOUT);
+        if (checkoutJson != null) {
+            checkoutJson.remove(METADATA);
+        }
     }
 }

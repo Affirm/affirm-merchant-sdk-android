@@ -16,7 +16,10 @@ import org.mockito.Mockito;
 import org.robolectric.RobolectricTestRunner;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import okhttp3.Request;
 import okhttp3.Call;
@@ -144,6 +147,70 @@ public class CheckoutRequestTest {
         Truth.assertThat(flight.get("origin").getAsString()).isEqualTo("MIA");
         Truth.assertThat(flight.get("destination").getAsString()).isEqualTo("DCA");
         Truth.assertThat(flight.get("num_travelers").getAsInt()).isEqualTo(1);
+    }
+
+    @Test
+    public void testCheckoutStartTrackingOmitsMetadata() throws Exception {
+        List<JsonObject> tracked = new ArrayList<>();
+        Request request = sendTracked(CheckoutFactory.createWithItinerary(), false, tracked);
+
+        Truth.assertThat(tracked).hasSize(1);
+        JsonObject data = tracked.get(0);
+        Truth.assertThat(data.get("event_name").getAsString()).isEqualTo("Checkout webView start");
+        Truth.assertThat(data.getAsJsonObject("checkout").has("metadata")).isFalse();
+        Truth.assertThat(data.toString()).doesNotContain("itinerary");
+        assertSentMetadataKept(request, true);
+    }
+
+    @Test
+    public void testVcnCheckoutStartTrackingOmitsMetadata() throws Exception {
+        List<JsonObject> tracked = new ArrayList<>();
+        Request request = sendTracked(CheckoutFactory.createWithItinerary(), true, tracked);
+
+        Truth.assertThat(tracked).hasSize(1);
+        JsonObject data = tracked.get(0);
+        Truth.assertThat(data.get("event_name").getAsString())
+                .isEqualTo("Vcn Checkout creation start");
+        Truth.assertThat(data.getAsJsonObject("checkout").has("metadata")).isFalse();
+        Truth.assertThat(data.toString()).doesNotContain("itinerary");
+        assertSentMetadataKept(request, true);
+    }
+
+    @Test
+    public void testExpressCheckoutStartTrackingOmitsMetadata() throws Exception {
+        Map<String, Object> metadata = CheckoutFactory.itineraryMetadata();
+        metadata.putAll(CheckoutFactory.expressMetadata());
+        Checkout checkout = Checkout.createExpressCheckout(CheckoutFactory.expressItems(),
+                "order-123", "https://merchant.com/shipping-and-totals", metadata);
+        List<JsonObject> tracked = new ArrayList<>();
+        Request request = sendTracked(checkout, false, tracked);
+
+        Truth.assertThat(tracked).hasSize(1);
+        JsonObject data = tracked.get(0);
+        Truth.assertThat(data.get("event_name").getAsString()).isEqualTo("Checkout webView start");
+        Truth.assertThat(data.has("checkout")).isFalse();
+        Truth.assertThat(data.has("metadata")).isFalse();
+        Truth.assertThat(data.toString()).doesNotContain("itinerary");
+        assertSentMetadataKept(request, false);
+    }
+
+    private Request sendTracked(Checkout checkout, boolean useVCN, List<JsonObject> tracked) {
+        AffirmTracker.Sender original = AffirmTracker.sender;
+        AffirmTracker.sender = tracked::add;
+        try {
+            return send(checkout, null, useVCN);
+        } finally {
+            AffirmTracker.sender = original;
+        }
+    }
+
+    private static void assertSentMetadataKept(Request request, boolean nested) throws Exception {
+        JsonObject body = new JsonParser().parse(RequestUtilsTest.bodyToString(request))
+                .getAsJsonObject();
+        JsonObject metadata = (nested ? body.getAsJsonObject("checkout") : body)
+                .getAsJsonObject("metadata");
+        Truth.assertThat(metadata.has("itinerary")).isTrue();
+        Truth.assertThat(metadata.get("platform_type").getAsString()).isEqualTo("Affirm Android SDK");
     }
 
     @Test

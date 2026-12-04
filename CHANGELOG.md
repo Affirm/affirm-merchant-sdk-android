@@ -1,6 +1,15 @@
 # Affirm Android SDK Changelog
 All notable changes to the SDK are documented in this file.
 
+## VERSION 3.0.0 (December 3, 2026)
+- Add Connected Accounts account linking, PKCE preparation and session-code checkout.
+- Add Express Checkout requests and the styled `AffirmCheckoutButton`.
+- Add camera and microphone support to UK checkout. Host apps must declare the permissions described in the README.
+- Add server-selected HTML promo rendering with native styling, sanitization, fallback, caching and render telemetry.
+- Improve checkout error handling and expose structured checkout errors.
+- Add sample screens for promo rendering, Connected Accounts, Express Checkout and checkout media capture.
+- Breaking: remove the public legacy `Lifecycle`, `LifecycleListener`, `LifeListenerFragment` and `ActivityFragmentLifecycle` types; integrations using these types must migrate to AndroidX lifecycle APIs.
+
 ## VERSION 2.0.36 (September 9, 2026)
 - Fix: apply system window insets on SDK-owned activities
 

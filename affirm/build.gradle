@@ -126,6 +126,7 @@ dependencies {
     annotationProcessor "com.ryanharter.auto.value:auto-value-gson:${autoValueGsonVersion}"
     compileOnly "com.ryanharter.auto.value:auto-value-gson:${autoValueGsonVersion}"
     annotationProcessor "com.ryanharter.auto.value:auto-value-parcel:${autoValueParcelVersion}"
+    implementation "com.ryanharter.auto.value:auto-value-parcel-adapter:${autoValueParcelVersion}"
 
     androidTestImplementation "androidx.test:runner:${testRunnerVersion}"
 

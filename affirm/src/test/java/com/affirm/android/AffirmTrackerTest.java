@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 public class AffirmTrackerTest {
     private static final AtomicInteger localLogCounter = new AtomicInteger();
@@ -69,6 +70,16 @@ public class AffirmTrackerTest {
                 -1, false);
 
         assertFalse(data.getAsJsonObject("checkout").has("checkoutMode"));
+    }
+
+    @Test
+    public void testTrackingCheckoutOmitsMetadata() {
+        JsonObject data = AffirmTracker.createTrackingCheckout(
+                CheckoutFactory.createWithItinerary(), null, -1, false);
+
+        JsonObject checkout = data.getAsJsonObject("checkout");
+        assertFalse(checkout.has("metadata"));
+        assertTrue(checkout.has("items"));
     }
 
     @Test

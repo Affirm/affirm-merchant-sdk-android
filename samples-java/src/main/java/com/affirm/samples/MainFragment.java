@@ -304,10 +304,12 @@ public class MainFragment extends Fragment implements Affirm.CheckoutCallbacks,
         final Billing billing = Billing.builder().setAddress(address).setName(name).build();
 
         // More details on https://docs.affirm.com/affirm-developers/reference/the-metadata-object
-        final Map<String, String> metadata = new HashMap<>();
+        final Map<String, Object> metadata = new HashMap<>();
         metadata.put("webhook_session_id", "ABC123");
         metadata.put("shipping_type", "UPS Ground");
         metadata.put("entity_name", "internal-sub_brand-name");
+        metadata.put("BOPIS", false);
+        metadata.put("itinerary", itinerary());
 
         return Checkout.builder()
                 .setOrderId("55555")
@@ -320,6 +322,75 @@ public class MainFragment extends Fragment implements Affirm.CheckoutCallbacks,
                 .setCurrency(Currency.GBP)
                 .setMetadata(metadata)
                 .build();
+    }
+
+    // Travel merchants must send the itinerary, one map per segment, even for a single segment:
+    // https://docs.affirm.com/developers/reference/the-itinerary-object
+    // Times are UTC in ISO 8601 without milliseconds, amounts are in cents.
+    private static List<Map<String, Object>> itinerary() {
+        final List<Map<String, Object>> travelers = Arrays.asList(
+                traveler("John Smith", "1954-12-26"),
+                traveler("Jane Smith", "1955-11-22"));
+
+        final Map<String, Object> addOns = new HashMap<>();
+        addOns.put("trip_insurance", 5300);
+        addOns.put("seat_upgrade", 2500);
+
+        final Map<String, Object> outbound = new HashMap<>();
+        outbound.put("type", "flight");
+        outbound.put("sku", "a9dladiak");
+        outbound.put("display_name", "MIA-DCA");
+        outbound.put("flight_number", "UA110");
+        outbound.put("origin", "MIA");
+        outbound.put("destination", "DCA");
+        outbound.put("date_start", "2026-12-11T12:07:00Z");
+        outbound.put("date_end", "2026-12-11T15:21:00Z");
+        outbound.put("num_travelers", travelers.size());
+        outbound.put("travelers", travelers);
+        outbound.put("add-ons", addOns);
+
+        final Map<String, Object> inbound = new HashMap<>();
+        inbound.put("type", "flight");
+        inbound.put("sku", "a9dladiak");
+        inbound.put("display_name", "DCA-MIA");
+        inbound.put("flight_number", "UA111");
+        inbound.put("origin", "DCA");
+        inbound.put("destination", "MIA");
+        inbound.put("date_start", "2026-12-18T09:15:00Z");
+        inbound.put("date_end", "2026-12-18T12:30:00Z");
+        inbound.put("num_travelers", travelers.size());
+        inbound.put("travelers", travelers);
+
+        final Map<String, Object> roomDetails = new HashMap<>();
+        roomDetails.put("night_rate", 19993);
+        roomDetails.put("room_type", "suite");
+        roomDetails.put("num_adults", 2);
+        roomDetails.put("num_children", 0);
+        roomDetails.put("num_beds", 1);
+
+        final Map<String, Object> hotel = new HashMap<>();
+        hotel.put("type", "hotel");
+        hotel.put("sku", "124blksn3");
+        hotel.put("display_name", "The Grand Hotel & Beach Club");
+        hotel.put("management", "ZZzz Hotels");
+        hotel.put("brand", "The Grand");
+        hotel.put("location", "123 Main St, Washington, DC, 20001, US");
+        hotel.put("date_start", "2026-12-11T20:00:00Z");
+        hotel.put("date_end", "2026-12-18T16:00:00Z");
+        hotel.put("num_rooms", 1);
+        hotel.put("room_details", roomDetails);
+        hotel.put("num_travelers", travelers.size());
+        hotel.put("discount_rates", false);
+        hotel.put("loyalty_program", true);
+
+        return Arrays.asList(outbound, hotel, inbound);
+    }
+
+    private static Map<String, Object> traveler(String name, String dob) {
+        final Map<String, Object> traveler = new HashMap<>();
+        traveler.put("name", name);
+        traveler.put("dob", dob);
+        return traveler;
     }
 
     @Override

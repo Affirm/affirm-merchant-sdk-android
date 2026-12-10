@@ -147,6 +147,7 @@ class CheckoutRequest implements AffirmRequest {
         if (trackInfo == null) {
             trackInfo = new JsonObject();
         }
+        AffirmTracker.removeMetadata(trackInfo);
         trackInfo.addProperty("useVCN", useVCN);
         if (useVCN) {
             AffirmTracker.track(VCN_CHECKOUT_CREATION_START, INFO, trackInfo);

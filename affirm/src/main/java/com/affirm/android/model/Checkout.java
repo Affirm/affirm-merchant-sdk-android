@@ -8,9 +8,11 @@ import com.google.common.base.Joiner;
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.annotations.SerializedName;
+import com.ryanharter.auto.value.parcel.ParcelAdapter;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,7 +51,7 @@ public abstract class Checkout implements Parcelable {
             @NonNull Map<String, Item> items,
             @NonNull String orderId,
             @NonNull String shippingAndTotalsCallbackUrl,
-            @NonNull Map<String, String> metadata) {
+            @NonNull Map<String, ?> metadata) {
         return builder()
                 .setCheckoutMode(CheckoutMode.EXPRESS)
                 .setItems(items)
@@ -109,11 +111,17 @@ public abstract class Checkout implements Parcelable {
     // checkout object line items.
     public abstract Integer total();
 
+    @Nullable
+    @SerializedName("metadata")
+    @ParcelAdapter(MetadataUtils.ParcelAdapter.class)
+    abstract Map<String, Object> metadataMap();
+
     // A hash of keys to values for any metadata to be passed into checkout and stored.
     // 'entity_name' is a protected key, and will show up in your settlement reporting.
     @Nullable
-    @SerializedName("metadata")
-    public abstract Map<String, String> metadata();
+    public Map<String, Object> metadata() {
+        return metadataMap();
+    }
 
     // A financing program applied on this checkout.
     @Nullable
@@ -134,7 +142,7 @@ public abstract class Checkout implements Parcelable {
     public abstract String shippingAndTotalsCallbackUrl();
 
     private void requireExpressFields() {
-        final Map<String, String> metadata = metadata();
+        final Map<String, Object> metadata = metadata();
         final List<String> missing = new ArrayList<>();
         if (isEmpty(orderId())) {
             missing.add("orderId");
@@ -145,7 +153,8 @@ public abstract class Checkout implements Parcelable {
         if (items().isEmpty()) {
             missing.add("items");
         }
-        if (metadata == null || isEmpty(metadata.get("subtotal"))) {
+        final Object subtotal = metadata == null ? null : metadata.get("subtotal");
+        if (!(subtotal instanceof String) || isEmpty((String) subtotal)) {
             missing.add("metadata[\"subtotal\"]");
         }
         if (!missing.isEmpty()) {
@@ -186,7 +195,23 @@ public abstract class Checkout implements Parcelable {
 
         abstract Builder setTotal(Integer value);
 
-        public abstract Builder setMetadata(Map<String, String> value);
+        /**
+         * Values may be Strings, Numbers, Booleans, null, or Maps (with String keys) and Lists of
+         * those, such as the "itinerary" array required for travel merchants.
+         *
+         * @throws IllegalArgumentException if a value of another type, such as a Date or an
+         *                                  {@code org.json.JSONObject}, or a NaN or infinite
+         *                                  number is found at any depth
+         */
+        public Builder setMetadata(@Nullable Map<String, ?> value) {
+            if (value == null) {
+                return setMetadataMap(null);
+            }
+            MetadataUtils.requireSupported("metadata", value);
+            return setMetadataMap(new LinkedHashMap<String, Object>(value));
+        }
+
+        abstract Builder setMetadataMap(Map<String, Object> value);
 
         public abstract Builder setCurrency(String value);
 

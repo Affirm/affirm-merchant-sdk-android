@@ -7,16 +7,16 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.RadioGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.affirm.android.Affirm;
+import com.affirm.android.CookiesUtil;
 import com.affirm.android.model.Address;
-import com.affirm.android.model.AffirmPrepareAuthResult;
 import com.affirm.android.model.Billing;
 import com.affirm.android.model.CardDetails;
 import com.affirm.android.model.Checkout;
@@ -30,9 +30,8 @@ import java.math.BigDecimal;
 import java.util.Collections;
 
 /**
- * Connected Accounts: prepareAuth, the merchant server's session code exchange, then a checkout
- * with the session code. The mock server's session codes are rejected by Affirm, so those
- * checkouts still ask the customer to sign in; Manual takes a real session code instead.
+ * Connected Accounts: prepareAuth, then a session code from the merchant server in
+ * samples-java/scripts/connected_accounts_server.py, then a checkout with the session code.
  */
 public class ConnectedAccountsActivity extends AppCompatActivity
         implements Affirm.CheckoutCallbacks, Affirm.VcnCheckoutCallbacks {
@@ -43,14 +42,10 @@ public class ConnectedAccountsActivity extends AppCompatActivity
     private static final String COUNTRY_CODE = "USA";
     private static final String LOCALE = "en_US";
 
-    private final MockMerchantBackend backend = new MockMerchantBackend();
+    private final LocalMerchantBackend merchantBackend = new LocalMerchantBackend();
 
     private EditText publicKeyInput;
     private EditText accountLinkingIdInput;
-    private RadioGroup backendMode;
-    private View manualSection;
-    private TextView codeChallengeView;
-    private EditText sessionCodeInput;
     private LogPanel logPanel;
 
     @Override
@@ -59,29 +54,20 @@ public class ConnectedAccountsActivity extends AppCompatActivity
         setContentView(R.layout.activity_connected_accounts);
         publicKeyInput = findViewById(R.id.public_key);
         accountLinkingIdInput = findViewById(R.id.account_linking_id);
-        backendMode = findViewById(R.id.backend_mode);
-        manualSection = findViewById(R.id.manual);
-        codeChallengeView = findViewById(R.id.code_challenge);
-        sessionCodeInput = findViewById(R.id.session_code);
         final TextView log = findViewById(R.id.log);
         logPanel = new LogPanel(log);
 
         ((TextView) findViewById(R.id.environment)).setText(
                 getString(R.string.render_demo_environment, BuildConfig.AFFIRM_ENVIRONMENT));
-        backendMode.setOnCheckedChangeListener((group, checkedId) -> updateManualSection());
-        findViewById(R.id.get_challenge).setOnClickListener(v -> showCodeChallenge());
-        findViewById(R.id.copy_challenge).setOnClickListener(v ->
-                copy("Code challenge", codeChallengeView.getText()));
         findViewById(R.id.checkout).setOnClickListener(v -> start(false));
         findViewById(R.id.vcn_checkout).setOnClickListener(v -> start(true));
+        findViewById(R.id.clear_cookies).setOnClickListener(v -> {
+            CookiesUtil.clearCookies(this);
+            LogPanel.note("Cookies cleared, the customer is signed out of Affirm");
+            Toast.makeText(this, R.string.connected_accounts_signed_out, Toast.LENGTH_SHORT).show();
+        });
         findViewById(R.id.copy_log).setOnClickListener(v ->
                 copy("Affirm SDK log", log.getText()));
-    }
-
-    @Override
-    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
-        super.onRestoreInstanceState(savedInstanceState);
-        updateManualSection();
     }
 
     @Override
@@ -98,7 +84,7 @@ public class ConnectedAccountsActivity extends AppCompatActivity
 
     @Override
     protected void onDestroy() {
-        backend.cancel();
+        merchantBackend.shutdown();
         logPanel.release();
         if (isFinishing()) {
             // Leave the rest of the sample app with its configured merchant.
@@ -107,23 +93,6 @@ public class ConnectedAccountsActivity extends AppCompatActivity
             Affirm.setLocale(Config.LOCALE);
         }
         super.onDestroy();
-    }
-
-    private void updateManualSection() {
-        manualSection.setVisibility(isManual() ? View.VISIBLE : View.GONE);
-    }
-
-    private boolean isManual() {
-        return backendMode.getCheckedRadioButtonId() == R.id.backend_manual;
-    }
-
-    private void showCodeChallenge() {
-        Affirm.prepareAuth(result -> {
-            final String codeChallenge = result.codeChallenge();
-            codeChallengeView.setText(codeChallenge);
-            LogPanel.note("prepareAuth: " + (codeChallenge != null
-                    ? "code challenge " + codeChallenge : "unavailable"));
-        });
     }
 
     private void copy(@NonNull String label, @NonNull CharSequence text) {
@@ -143,74 +112,44 @@ public class ConnectedAccountsActivity extends AppCompatActivity
             accountLinkingIdInput.setError(getString(R.string.connected_accounts_id_missing));
             return;
         }
-        final String manualSessionCode = sessionCodeInput.getText().toString().trim();
-        if (isManual() && manualSessionCode.isEmpty()) {
-            sessionCodeInput.setError(getString(R.string.connected_accounts_session_code_missing));
-            return;
-        }
         Affirm.setPublicKey(publicKey);
         Affirm.setCountryCode(COUNTRY_CODE);
         Affirm.setLocale(LOCALE);
-        backend.cancel();
-
-        if (isManual()) {
-            LogPanel.mark("Connected Accounts · " + publicKey + " · " + accountLinkingId
-                    + " · manual session code" + (useVCN ? " · VCN" : ""));
-            startManualCheckout(accountLinkingId, useVCN, manualSessionCode);
-            return;
-        }
-        final MockMerchantBackend.Mode mode = selectedMode();
-        backend.setMode(mode);
         LogPanel.mark("Connected Accounts · " + publicKey + " · " + accountLinkingId
-                + " · backend " + mode + (useVCN ? " · VCN" : ""));
-
-        Affirm.prepareAuth(result -> {
-            if (result.status() != AffirmPrepareAuthResult.Status.PENDING) {
-                LogPanel.note("prepareAuth: unavailable, checking out without a session code");
-                startCheckout(accountLinkingId, useVCN, null);
-                return;
-            }
-            final String codeChallenge = result.codeChallenge();
-            LogPanel.note("prepareAuth: code challenge " + codeChallenge);
-            backend.requestSessionCode(accountLinkingId, codeChallenge, (sessionCode, detail) -> {
-                LogPanel.note("Merchant backend: " + detail);
-                startCheckout(accountLinkingId, useVCN, sessionCode);
-            });
-        });
+                + (useVCN ? " · VCN" : ""));
+        startCheckout(publicKey, accountLinkingId, useVCN);
     }
 
-    private void startManualCheckout(@NonNull String accountLinkingId, boolean useVCN,
-                                     @NonNull String sessionCode) {
+    // The merchant server turns the SDK's code challenge into a session code; the SDK adds
+    // session_code and code_verifier to the checkout URL.
+    private void startCheckout(@NonNull String publicKey, @NonNull String accountLinkingId,
+                               boolean useVCN) {
+        setLoading(true);
         Affirm.prepareAuth(result -> {
             final String codeChallenge = result.codeChallenge();
             if (codeChallenge == null) {
-                LogPanel.note("prepareAuth: unavailable, the session code will be ignored");
-            } else if (!codeChallenge.contentEquals(codeChallengeView.getText())) {
-                LogPanel.note("prepareAuth: code challenge " + codeChallenge + " is not the one "
-                        + "shown, so Affirm will reject the session code. Get a new challenge.");
+                setLoading(false);
+                LogPanel.note("prepareAuth: unavailable, checking out without a session code");
+                Affirm.startCheckout(this, checkout(accountLinkingId), null, -1, useVCN, null);
+                return;
             }
-            // Both are single use: the next checkout needs a new challenge and session code.
-            codeChallengeView.setText(null);
-            sessionCodeInput.setText(null);
-            startCheckout(accountLinkingId, useVCN, sessionCode);
+            LogPanel.note("prepareAuth: code challenge " + codeChallenge);
+            merchantBackend.requestSessionCode(publicKey, accountLinkingId, codeChallenge,
+                    (sessionCode, detail) -> {
+                        setLoading(false);
+                        LogPanel.note("Merchant backend: " + detail);
+                        LogPanel.note("startCheckout: session code "
+                                + (sessionCode != null ? sessionCode : "none"));
+                        Affirm.startCheckout(this, checkout(accountLinkingId), null, -1, useVCN,
+                                sessionCode);
+                    });
         });
     }
 
-    private void startCheckout(@NonNull String accountLinkingId, boolean useVCN,
-                               @Nullable String sessionCode) {
-        LogPanel.note("startCheckout: session code " + (sessionCode != null ? sessionCode : "none"));
-        Affirm.startCheckout(this, checkout(accountLinkingId), null, -1, useVCN, sessionCode);
-    }
-
-    @NonNull
-    private MockMerchantBackend.Mode selectedMode() {
-        final int checked = backendMode.getCheckedRadioButtonId();
-        if (checked == R.id.backend_not_linked) {
-            return MockMerchantBackend.Mode.NOT_LINKED;
-        } else if (checked == R.id.backend_token_rejected) {
-            return MockMerchantBackend.Mode.TOKEN_REJECTED;
-        }
-        return MockMerchantBackend.Mode.LINKED;
+    private void setLoading(boolean loading) {
+        findViewById(R.id.loading).setVisibility(loading ? View.VISIBLE : View.GONE);
+        findViewById(R.id.checkout).setEnabled(!loading);
+        findViewById(R.id.vcn_checkout).setEnabled(!loading);
     }
 
     @NonNull

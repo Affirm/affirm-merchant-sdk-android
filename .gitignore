@@ -32,3 +32,4 @@ proguard/
 out/
 
 affirm/gradle.properties
+samples-java/scripts/.connected_accounts_tokens.json

@@ -4,12 +4,12 @@ UPGRADE GUIDE (upgrade from v2 to v3)
 These are the steps to upgrade from SDK v2 to v3
 
 
-## Updating Dependencies
+## Updating dependencies
 - In your `build.gradle` file, update the version number of Affirm SDK to 3.0.0
 - Sync gradle
 
 ## Removed lifecycle APIs
-3.0.0 removes the public `Lifecycle`, `LifecycleListener`, `LifeListenerFragment` and `ActivityFragmentLifecycle` types. The SDK now cancels promo requests itself when the host Activity, Fragment view or `LifecycleOwner` is destroyed, so you don't need to replace them for the SDK.
+3.0.0 removes the public `Lifecycle`, `LifecycleListener`, `LifeListenerFragment` and `ActivityFragmentLifecycle` types. The SDK now cancels promo requests itself when the host Activity, Fragment view or `LifecycleOwner` is destroyed, so the SDK itself no longer needs them.
 
 If your app used these types in its own code, switch to AndroidX lifecycle from an AndroidX `ComponentActivity` (such as `AppCompatActivity`) or `Fragment`:
 
@@ -35,7 +35,7 @@ getLifecycle().addObserver(new DefaultLifecycleObserver() {
 });
 ```
 
-The SDK does not expose AndroidX lifecycle to your app. If `DefaultLifecycleObserver` doesn't resolve, add `androidx.lifecycle:lifecycle-common` 2.4.0 or later (or `androidx.lifecycle:lifecycle-common-java8` for older versions) to your app dependencies.
+If `DefaultLifecycleObserver` doesn't resolve, add `androidx.lifecycle:lifecycle-common` 2.4.0 or later (or `androidx.lifecycle:lifecycle-common-java8` for older versions) to your app dependencies.
 
 ## UK checkout camera and microphone
 If you offer Affirm in the UK, add the camera and microphone permissions to your app manifest. See [Checkout camera and microphone](README.md#checkout-camera-and-microphone).

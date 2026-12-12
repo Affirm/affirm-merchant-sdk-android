@@ -378,7 +378,7 @@ affirmPromotionButton2.configWithHtmlStyling("file:///android_asset/remote_promo
 Affirm can show a locally styled `AffirmPromotionButton` as HTML in a WebView. Affirm turns this on per merchant from the server; no code change is needed.
 
 - The HTML uses the button's text color, size, alignment and font. Only the default, sans-serif, serif and monospace typefaces can switch; a button with any other font, such as one from `res/font`, stays native.
-- If the HTML fails before it shows (it isn't ready within 5 seconds, the device has no WebView, or the page fails to load or render), the button falls back to the native message if Affirm returned usable native text; otherwise the button is hidden. If the HTML fails after it has shown, the button is hidden.
+- If the HTML fails before it shows (it isn't ready within 5 seconds, the device has no WebView, or the page fails to load or render), the button shows the native message when Affirm returned usable native text, and is hidden otherwise. If the HTML fails after it shows, the button is hidden.
 - Buttons set up with `configWithHtmlStyling` always show HTML and are hidden if it fails. Their CSS and font URLs must be `https://` URLs or app files under `file:///android_asset/` or `file:///android_res/`.
 - HTML promos keep only basic text, link, image and SVG markup. Scripts, inline styles, and `id`, `name`, `aria-*` and `data-*` attributes are removed, so style by class.
 - Line wrapping can differ slightly from native, and the WebView adds some memory and startup time.
@@ -561,7 +561,7 @@ We also support using fragment directly, only need to pass a ViewGroup id, we wi
 1. Copy the content of the `gradle.properties.template` to `affirm/gradle.properties`. This step is optional. There is a step inside `affirm/build.gradle` to do this automatically.
 2. Run the `samples-java` or `samples-kotlin` within Android Studio.
 
-# Upgrade (from 1.x.x to 3.0.0)
+# Upgrade (from 1.x.x or 2.x.x to 3.0.0)
 * If you are using an older version of the SDK, you can refer to this [upgrade document](https://github.com/Affirm/affirm-merchant-sdk-android/blob/master/UPGRADE.md). We recommend that you install the latest version to access the most up-to-date features and experience. 
 
 # Changelog

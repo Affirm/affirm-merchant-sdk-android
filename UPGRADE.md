@@ -9,9 +9,9 @@ These are the steps to upgrade from SDK v2 to v3
 - Sync gradle
 
 ## Removed lifecycle APIs
-3.0.0 removes the public `Lifecycle`, `LifecycleListener`, `LifeListenerFragment` and `ActivityFragmentLifecycle` types. The SDK now cancels promo requests itself when the host Activity, Fragment view or `LifecycleOwner` is destroyed, so the SDK itself no longer needs them.
+3.0.0 removes the public `Lifecycle`, `LifecycleListener`, `LifeListenerFragment` and `ActivityFragmentLifecycle` types. The SDK only used them internally to cancel promo requests and now uses AndroidX lifecycle instead, so if your app doesn't reference these types, no change is needed.
 
-If your app used these types in its own code, switch to AndroidX lifecycle from an AndroidX `ComponentActivity` (such as `AppCompatActivity`) or `Fragment`:
+If your app references these types in its own code, switch to AndroidX lifecycle from an AndroidX `ComponentActivity` (such as `AppCompatActivity`) or `Fragment`:
 
 Before:
 ```java
@@ -38,12 +38,12 @@ getLifecycle().addObserver(new DefaultLifecycleObserver() {
 If `DefaultLifecycleObserver` doesn't resolve, add `androidx.lifecycle:lifecycle-common` 2.4.0 or later (or `androidx.lifecycle:lifecycle-common-java8` for older versions) to your app dependencies.
 
 ## UK checkout camera and microphone
-If you offer Affirm in the UK, add the camera and microphone permissions to your app manifest. See [Checkout camera and microphone](README.md#checkout-camera-and-microphone).
+If you offer Affirm in the UK, add the camera and microphone permissions to your app manifest and follow the other steps in [Checkout camera and microphone](README.md#checkout-camera-and-microphone).
 
 ## HTML rendering of locally styled promos
 No code change is required. Affirm can now show an `AffirmPromotionButton` that uses local styling as HTML, so its promo can look slightly different. See [HTML rendering of locally styled promos](README.md#html-rendering-of-locally-styled-promos) for what changes and when a button stays native.
 
-To keep locally styled promo buttons native (buttons set up with `configWithHtmlStyling` still show HTML):
+To keep locally styled promo buttons native (buttons set to HTML with `configWithHtmlStyling` or `app:htmlStyling="true"` still show HTML):
 
 ```java
 Affirm.initialize(new Affirm.Configuration.Builder("public key", Affirm.Environment.SANDBOX)

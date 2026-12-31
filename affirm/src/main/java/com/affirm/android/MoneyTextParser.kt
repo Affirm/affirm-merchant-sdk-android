@@ -4,6 +4,8 @@ import android.text.Editable
 import android.text.Selection
 import org.joda.money.CurrencyUnit
 import org.joda.money.Money
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 class MoneyTextParser : TextParser<Money> {
     private var isChanging = false
@@ -51,7 +53,7 @@ class MoneyTextParser : TextParser<Money> {
                 lastValidInput
             }
             else -> {
-                moneyVal.format(false).replace("\\.\\d+".toRegex(), "")
+                stripFractionalDigits(moneyVal.format(false))
             }
         }
     }
@@ -59,9 +61,30 @@ class MoneyTextParser : TextParser<Money> {
     override fun getRawText(input: CharSequence?): CharSequence? {
         var raw = input
         if (input != null) {
-            raw = input.toString().replace("\\.\\d+".toRegex(), "")
+            raw = stripFractionalDigits(input)
         }
         return stripNonDigits(raw)
+    }
+
+    /**
+     * Removes the fractional part of a formatted amount using the current locale's
+     * decimal separators. A period-only pattern leaves comma decimals in place, so
+     * stripping non-digits would treat those cents as extra major units.
+     */
+    private fun stripFractionalDigits(input: CharSequence): String {
+        val symbols = DecimalFormatSymbols.getInstance(Locale.getDefault())
+        val separators = linkedSetOf(
+            symbols.monetaryDecimalSeparator,
+            symbols.decimalSeparator
+        )
+        var result = input.toString()
+        for (separator in separators) {
+            result = result.replace(
+                (Regex.escape(separator.toString()) + "\\d+").toRegex(),
+                ""
+            )
+        }
+        return result
     }
 
     private fun stripNonDigits(input: CharSequence?, maxLength: Int = -1): String {
